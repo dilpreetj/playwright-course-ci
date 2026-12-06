@@ -1,10 +1,17 @@
 name: e2e
 on: [push]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
 jobs:
   test-e2e:
     name: Run E2E tests
     timeout-minutes: 60
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -16,3 +23,15 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run your tests
         run: npx playwright test tests/home.spec.ts
+      - name: Build Allure report
+        if: ${{ !cancelled() }}
+        run: npx allure generate allure-results --clean
+      - name: Upload report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: allure-report
+      - name: Publish report
+        if: ${{ !cancelled() }}
+        id: deployment
+        uses: actions/deploy-pages@v5
